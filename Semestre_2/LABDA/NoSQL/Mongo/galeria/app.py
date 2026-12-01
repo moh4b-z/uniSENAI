@@ -14,6 +14,13 @@ def conectar():
 db, fs = conectar()
 st.title("Galerias de Faces")
 
+# Métricas logo abaixo do título
+total_banco = db.fs.files.count_documents({})
+pessoas = db.fs.files.distinct("metadata.pessoa")
+m1, m2 = st.columns(2)
+m1.metric("Imagens no banco", total_banco)
+m2.metric("Pessoas diferentes", len(pessoas))
+
 # 1. Filtros
 c1, c2 = st.columns(2)
 expr = c1.selectbox("Expressão", ["todas", "neutra", "sorrindo"])
@@ -24,8 +31,8 @@ if expr != "todas":
 if pessoa:
     filtro["metadata.pessoa"] = int(pessoa)
 
-# 2. Paginação e grade
-por_pagina = 20
+# 2. Paginação e grade: 5 colunas, 15 imagens por página
+por_pagina = 15
 total = db.fs.files.count_documents(filtro)
 paginas = max(1, (total + por_pagina - 1) // por_pagina)
 pagina = st.number_input(f"Página (1 a {paginas})", min_value=1, max_value=paginas, value=1)
@@ -33,10 +40,12 @@ st.caption(f"{total} imagens encontradas")
 
 arquivos = (db.fs.files.find(filtro).sort("metadata.pessoa", 1)
             .skip((pagina - 1) * por_pagina).limit(por_pagina))
-colunas = st.columns(4)
+colunas = st.columns(5)
 for i, info in enumerate(arquivos):
     img = Image.open(io.BytesIO(fs.get(info["_id"]).read()))
-    colunas[i % 4].image(img, caption=info["filename"])
+    meta = info.get("metadata", {})
+    legenda = f"Pessoa {meta.get('pessoa', '?')} · {meta.get('expressao', '?')}"
+    colunas[i % 5].image(img, caption=legenda)
 
 # 3. Upload
 st.divider()
