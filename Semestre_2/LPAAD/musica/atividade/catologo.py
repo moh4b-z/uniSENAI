@@ -1,4 +1,5 @@
 from musica import Musica
+import csv
 
 class Catalogo:
     def __init__(self):
@@ -117,3 +118,50 @@ class Catalogo:
 
         return [musica for musica in self.musicas 
                 if segundos_min <= musica.duracao <= segundos_max]
+
+    
+    def exportar_csv(self, caminho):
+        with open(caminho, 'w', encoding='utf-8', newline='') as arquivo:
+            escrever = csv.writer(arquivo)
+            cabecalho = ['nome', 'cantor', 'genero', 'duracao', 'ano', 'reproducoes', 'favorito']
+            escrever.writerow(cabecalho)
+            for musica in self.musicas:
+
+                if musica in self.favoritos:
+                    musica.favorito = 1
+                else:
+                    musica.favorito = 0
+
+                reproducoes = self.reproduzidas.get(musica.nome, 0)
+
+                dados = [
+                    musica.nome,
+                    musica.cantor,
+                    musica.genero,
+                    musica.duracao,
+                    musica.ano,
+                    reproducoes,
+                    musica.favorito
+                ]
+
+                escrever.writerow(dados)
+
+    def importar_csv(self, caminho):
+        with open(caminho, 'r', encoding='utf-8') as arquivo:
+            ler = csv.DictReader(arquivo)
+            for linha in ler:
+                nome = linha['nome']
+                cantor = linha['cantor']
+                genero = linha['genero']
+                duracao = int(linha['duracao'])
+                ano = int(linha['ano'])
+                reproducoes = int(linha['reproducoes'])
+                favorito = int(linha['favorito'])
+
+                musica = Musica(nome, cantor, genero, duracao, ano)
+
+                if favorito == 1:
+                    self.adicionar_favorito(musica)
+
+                self.musicas.append(musica)
+                self.reproduzidas[musica.nome] = reproducoes
